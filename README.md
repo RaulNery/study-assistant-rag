@@ -19,26 +19,28 @@ curl -F "file=@redes.pdf" http://localhost:8080/api/documents
 ```
 
 ```json
-{"fileName": "redes.pdf", "pages": 12, "chunks": 31}
+{"fileName": "redes.pdf", "pages": 4, "chunks": 6}
 ```
 
 ```bash
 curl -X POST http://localhost:8080/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"question": "Qual a diferença entre TCP e UDP?"}'
+  -d '{"question": "Quando devo usar UDP em vez de TCP?"}'
 ```
 
 ```json
 {
-  "answer": "O TCP garante a entrega e a ordem dos pacotes, enquanto o UDP não oferece essas garantias...",
+  "answer": "Deve-se usar UDP em vez de TCP quando a baixa latência é mais importante do que a entrega garantida. Exemplos comuns incluem: ...",
   "sources": [
-    {"fileName": "redes.pdf", "page": 4, "score": 0.71},
-    {"fileName": "redes.pdf", "page": 5, "score": 0.64}
+    {"fileName": "redes.pdf", "page": 4, "score": 0.77},
+    {"fileName": "redes.pdf", "page": 3, "score": 0.71},
+    {"fileName": "redes.pdf", "page": 1, "score": 0.61},
+    {"fileName": "redes.pdf", "page": 2, "score": 0.59}
   ]
 }
 ```
 
-A question outside the documents gets an honest answer, with no sources:
+A question outside the documents gets an honest answer, with no sources. The model is not called, so it comes back in about 100 ms:
 
 ```json
 {
@@ -47,24 +49,26 @@ A question outside the documents gets an honest answer, with no sources:
 }
 ```
 
+These are real responses from a 4-page study handout about TCP and UDP.
+
 ## Architecture
 
 ```mermaid
 flowchart TB
-    subgraph ingestion ["Ingestion: POST /api/documents"]
-        pdf["PDF upload"] --> read["Read page by page<br/>PagePdfDocumentReader"]
-        read --> split["Split into chunks of about 500 tokens<br/>TokenTextSplitter"]
-        split --> embedChunks["Embed each chunk<br/>bge-m3 on Ollama"]
-        embedChunks --> store[("PostgreSQL + pgvector<br/>vector, text, file and page")]
+    subgraph ingestion ["Ingestão: POST /api/documents"]
+        pdf["Upload do PDF"] --> read["Leitura página por página<br/>PagePdfDocumentReader"]
+        read --> split["Divisão em pedaços de cerca de 500 tokens<br/>TokenTextSplitter"]
+        split --> embedChunks["Embedding de cada pedaço<br/>bge-m3 no Ollama"]
+        embedChunks --> store[("PostgreSQL + pgvector<br/>vetor, texto, arquivo e página")]
     end
 
-    subgraph answering ["Question answering: POST /api/chat"]
-        question["Question"] --> embedQuestion["Embed the question<br/>bge-m3 on Ollama"]
-        embedQuestion --> search["Find the most similar chunks<br/>cosine similarity, top 4"]
+    subgraph answering ["Perguntas: POST /api/chat"]
+        question["Pergunta"] --> embedQuestion["Embedding da pergunta<br/>bge-m3 no Ollama"]
+        embedQuestion --> search["Busca dos pedaços mais parecidos<br/>similaridade de cosseno, top 4"]
         store -.-> search
-        search -->|"no chunk above the threshold"| notFound["Answer: not found in your documents"]
-        search -->|"relevant chunks"| generate["qwen2.5:3b answers<br/>using only those chunks"]
-        generate --> response["Answer + sources<br/>file, page and score"]
+        search -->|"nenhum pedaço acima do limite"| notFound["Resposta: não encontrei nos seus documentos"]
+        search -->|"pedaços relevantes"| generate["qwen2.5:3b responde<br/>usando só esses pedaços"]
+        generate --> response["Resposta + fontes<br/>arquivo, página e score"]
     end
 ```
 
