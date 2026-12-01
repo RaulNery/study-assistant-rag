@@ -7,6 +7,17 @@ spring:
     username: ${DB_USER:study}
     password: ${DB_PASSWORD:study}
 
+  servlet:
+    multipart:
+      # The default limit is 1 MB, too small for most study PDFs
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+  mvc:
+    problemdetails:
+      # Errors are returned as RFC 9457 Problem Details (JSON with title, status and detail)
+      enabled: true
+
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11435}
