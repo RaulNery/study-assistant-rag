@@ -28,6 +28,8 @@ spring:
       chat:
         model: "${CHAT_MODEL:qwen2.5:3b}"
         temperature: 0.2
+        # Context window in tokens: room for the retrieved chunks, the question and the answer
+        num-ctx: 8192
       embedding:
         model: ${EMBEDDING_MODEL:bge-m3}
     vectorstore:
@@ -37,3 +39,10 @@ spring:
         dimensions: 1024
         distance-type: COSINE_DISTANCE
         index-type: HNSW
+
+study-assistant:
+  rag:
+    # Maximum number of chunks sent to the model as context
+    top-k: ${RAG_TOP_K:4}
+    # Minimum similarity (0 to 1) for a chunk to be used. Below it, the answer is "not found"
+    similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.45}
