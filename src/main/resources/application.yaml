@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: study-assistant-rag
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/study_assistant}
+    username: ${DB_USER:study}
+    password: ${DB_PASSWORD:study}
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11435}
+      init:
+        pull-model-strategy: when_missing
+        timeout: 20m
+        max-retries: 1
+      chat:
+        model: "${CHAT_MODEL:qwen2.5:3b}"
+        temperature: 0.2
+      embedding:
+        model: ${EMBEDDING_MODEL:bge-m3}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        # Must match the vector size of the embedding model (bge-m3 = 1024)
+        dimensions: 1024
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW
